@@ -1,5 +1,7 @@
 # JENKINS
 
+- [GitHub](https://github.com/LinkedInLearning/learning-jenkins-3981454)
+
 ## Installation
 
 ### MACOS
@@ -69,4 +71,49 @@ brew install jenkins
 
   ```bash
   docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+  ```
+
+## Uninstall Plugins
+
+After uninstalling a plugin we need to restart jenkins. Use `/safeRestart`
+
+- [safeRestart](http://localhost:8181/safeRestart)
+
+## Job
+
+- [newJob](http://localhost:8181/view/all/newJob)
+
+- New Job Step
+  - Enter an item name: `Hello-Jenkins`
+  - Select: `Freestyle project`
+  - Click on: `Ok`
+
+  > Freestyle jobs provide a wide range of options that let you tailor how Jenkins runs your job.
+  > Pipeline jobs are perfect for project that outgrow Freestyle jobs. Pipelines can chain together multiple stages of a build process and capture the entire project configuration as code.
+  > Multi-configuration project is usefull when you might have multiple jobs that do the same thing but for different combinations of parameters. Instead of creating many jobs for each set of parameters, you can use the multi-configuration project to create one job that applies the parameters for you
+  > Multibranch Pipeline and Organization folder job types are especially suited for working with code repositories
+  > Organization jobs are configured to scan repositories for specifc type of files that Jenkins can use to configure jobs automatically
+  > Multibranch jobs can be used to configure jobs for different branches belonging to the same repo
+
+- Configure Step
+  - Build Steps
+    - Click on: `Add build step`
+    - Select: `Execute shell`
+    - Type: `echo "Hello, Jenkins"`
+    - Click on `Apply`, then `Save`
+
+## Start Building
+
+- On the main `Hello-Jenkins` page, click on `Build Now`
+- This will start a build, and after a few seconds it will appear a new item in `Builds`
+- Click on the [green icon](http://localhost:8181/job/Hello-Jenkins/1/console). This will show the console output
+
+  ```bash
+  # Started by user Roger Takeshita
+  # Running as SYSTEM
+  # Building in workspace /var/jenkins_home/workspace/Hello-Jenkins
+  # [Hello-Jenkins] $ /bin/sh -xe /tmp/jenkins10960724817283465875.sh
+  # + echo Hello, Jenkins
+  # Hello, Jenkins
+  # Finished: SUCCESS
   ```
