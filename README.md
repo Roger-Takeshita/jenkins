@@ -1,6 +1,35 @@
 # JENKINS
 
-- [GitHub](https://github.com/LinkedInLearning/learning-jenkins-3981454)
+- [learning-jenkins](https://github.com/LinkedInLearning/learning-jenkins-3981454)
+- [essential-jenkins](https://github.com/LinkedInLearning/essential-jenkins-2468076)
+- Pipeline
+  - [Syntax](http://localhost:8181/job/complex-pipeline/pipeline-syntax/)
+- Steps
+  - [Basic Steps](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/)
+  - [Additional pipeline steps for tools and plugins](https://www.jenkins.io/doc/pipeline/steps)
+
+## Table of Contents
+
+<details>
+  <summary id='table-of-contents'>
+    <strong>Table of Contents</strong>
+  </summary>
+
+<!-- Begin Table of Contents GFM -->
+
+- [Installation](#installation)
+  - [MACOS](#macos)
+  - [Docker](#docker)
+  - [Uninstall Plugins](#uninstall-plugins)
+- [Job](#job)
+- [Start Building](#start-building)
+- [Pipelines](#pipelines)
+  - [Stages](#stages)
+  - [Steps](#steps)
+
+<!-- End Table of Contents -->
+
+</details>
 
 ## Installation
 
@@ -73,7 +102,7 @@ brew install jenkins
   docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
   ```
 
-## Uninstall Plugins
+### Uninstall Plugins
 
 After uninstalling a plugin we need to restart jenkins. Use `/safeRestart`
 
@@ -120,21 +149,75 @@ After uninstalling a plugin we need to restart jenkins. Use `/safeRestart`
 
 ## Pipelines
 
+- [Pipeline Syntax](http://localhost:8181/job/complex-pipeline/pipeline-syntax/)
+
 - Stored in a file named `Jenkinsfile`
 - Can be versioned in a code repository
 - Configure Jenkins jobs
 - Contains stages and steps
 
+Jenkins supports two types of pipelines:
+
+- Scripted
+- Declerative
+
+**Scripted**
+
+- Starts with the word `node`
+
+  ```json
+  node { }
+  ```
+
+- Based on `Groovy-based DSL` language
+
+**Declerative**
+
+- Starts with the word `pipeline`
+
+  ```json
+  pipeline { }
+  ```
+
+- Specifically designed for configuring Jenkins projects as code
+- A declerative pipeline configuration has 3 required sections
+  - agent section
+  - stage section
+    - step section (minimum 1)
+
+```json
+pipeline {
+  agent any
+  stages {
+    state('Hello') {
+      steps {
+        echo "Hello World"
+      }
+    }
+  }
+}
+```
+
+- `Agent` specifies where pipeline steps will be run
+  - `any`: Run the pipeline on the first available system
+  - `label`: `agent { label 'linux' }` Run on a sytem with this label
+  - `docker`: `agent { docker { image 'maven } }` Run the pipeline inside a docker container using the specified image
+  - `none`: Defer agent selection to stages, this is usefull to run different agents for each step in the pipeline
+
 ### Stages
 
 - Stages are sections of the pipeline
+- This where we run programs and commands
 
   ```json
   pipeline {
     stages {
-      stage('Test') {
-      }
       stage('Build') {
+        steps {
+          echo 'This is the build step'
+        }
+      }
+      stage('Test') {
       }
       stage('Deploy') {
       }
@@ -142,7 +225,39 @@ After uninstalling a plugin we need to restart jenkins. Use `/safeRestart`
   }
   ```
 
+  ```json
+  pipeline {
+      agent any
+      stages {
+          stage('Requirements') {
+              steps {
+                  echo 'Getting Requirements....'
+              }
+          }
+          stage('Build') {
+              steps {
+                  echo 'Building....'
+              }
+          }
+          stage('Test') {
+              steps {
+                  echo 'Testing..1'
+                  echo 'Testing..2'
+                  echo 'Testing..3'
+              }
+          }
+          stage('Report') {
+              steps {
+                  echo 'Reporting....'
+              }
+          }
+      }
+  }
+  ```
+
 ### Steps
+
+- [Basic Steps](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/)
 
 Steps are instructions that Jenkins follows to complete each stage
 Each stage must have a step
@@ -164,3 +279,8 @@ pipeline {
   }
 }
 ```
+
+- `echo` print message
+- `git` check out code from git repo
+- `sh` run shell script or local command
+- `archiveArtifacts` Archive artifacts
