@@ -117,3 +117,50 @@ After uninstalling a plugin we need to restart jenkins. Use `/safeRestart`
   # Hello, Jenkins
   # Finished: SUCCESS
   ```
+
+## Pipelines
+
+- Stored in a file named `Jenkinsfile`
+- Can be versioned in a code repository
+- Configure Jenkins jobs
+- Contains stages and steps
+
+### Stages
+
+- Stages are sections of the pipeline
+
+  ```json
+  pipeline {
+    stages {
+      stage('Test') {
+      }
+      stage('Build') {
+      }
+      stage('Deploy') {
+      }
+    }
+  }
+  ```
+
+### Steps
+
+Steps are instructions that Jenkins follows to complete each stage
+Each stage must have a step
+
+- Checking code
+- Running tests
+- Compiling code
+- Archiving artifacts
+
+By breaking down the pipeline into stages and steps, your automation becomes easier to read, maintain, and troubleshot
+
+```json
+pipeline {
+  stages {
+    stage('Build') {
+        echo "Compiling code..."
+        sh "mvn package -DskipTests"
+    }
+  }
+}
+```
