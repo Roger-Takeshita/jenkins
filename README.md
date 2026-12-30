@@ -26,6 +26,7 @@
 - [Pipelines](#pipelines)
   - [Stages](#stages)
   - [Steps](#steps)
+  - [Variables](#variables)
 
 <!-- End Table of Contents -->
 
@@ -284,3 +285,212 @@ pipeline {
 - `git` check out code from git repo
 - `sh` run shell script or local command
 - `archiveArtifacts` Archive artifacts
+
+### Variables
+
+- Environment
+- Current Build
+- Parameters
+
+**Environment Variables**
+
+- Name with all capital letters
+- Can be set globally or locally
+
+- Global Variables
+
+  ```json
+  pipeline {
+    agent any
+    environment {
+      MIN_SIZE = 1
+      MAX_SIZE = 10
+    }
+  }
+  ```
+
+- Local Variables
+
+  ```json
+  ...
+  stage {
+    stage('Scale by 10x') {
+      environment {
+        MIN_SIZE = 1
+        MAX_SIZE = 10
+      }
+      ...
+    }
+  }
+  ```
+
+- How to use
+
+  ```json
+  step {
+    echo "${env.MAX_SIZE}"
+  }
+
+  // or
+
+  step {
+    echo "${MAX_SIZE}"
+  }
+  ```
+
+**currentBuild Variables**
+
+- Values refer to the currently running build
+- Properties of the variables names `currentBuild`:
+  - `currentBuild.startTimeInMillis`
+  - `currentBuild.duration`
+  - `currentBuild.currentResult`
+
+```json
+pipeline {
+    agent any
+    environment {
+        MAX_SIZE = 10
+        MIN_SIZE = 1
+    }
+    stages {
+        stage('Default Scale') {
+            steps {
+                echo "MAX_SIZE = ${env.MAX_SIZE}"
+                echo "MIN_SIZE = ${env.MIN_SIZE}"
+            }
+        }
+        stage('Scale by 10x') {
+            environment {
+                MAX_SIZE = 100
+                MIN_SIZE = 10
+            }
+            steps {
+                echo "MAX_SIZE = ${env.MAX_SIZE}"
+                echo "MIN_SIZE = ${env.MIN_SIZE}"
+            }
+        }
+    }
+}
+```
+
+**Parameters**
+
+- Must include a name, default value, and description
+- Use all capital letters in the name for easy identification
+- Parameters types:
+  - String
+  - Text
+  - Boolean
+  - Choice
+  - Password
+- **Pipeline parameters aren't available immediately after being defined**
+  - Jenkins applies parameters after the first run
+  - The first run may encounter errors, if default values are not available
+  - This also applies when parameters are added or changed
+
+```json
+pipeline {
+  agent any
+  parameters {
+    ...
+  }
+}
+```
+
+```bash
+"${params.PARAMETER_NAME}"
+```
+
+- String
+
+  ```json
+  string(
+    name: 'FATHER',
+    defaultValue: 'Hiroshi',
+    description: 'Enter your father\'s name.'
+  )
+  ```
+
+- Text
+
+  ```json
+  text(
+    name: 'PHRASE',
+    defaultValue: 'It was the best of times, it was the worst of times, ...',
+    description: 'Enter your favorite phrase from a Charles Dickens book.'
+  )
+  ```
+
+- Boolean
+
+  ```json
+  booleanParam(
+    name: 'RUN_TESTS',
+    defaultValue: false,
+    description: 'Toggle this value to run tests.'
+  )
+  ```
+
+- Choice
+
+  ```json
+  choice(
+    name: 'AWS_REGION',
+    choices: [
+      'us-east-1',
+      'us-east-2',
+      'us-west-1',
+      'us-west-2'
+    ],
+    description: 'Select a region for deployment.'
+  )
+  ```
+
+- Password
+
+  ```json
+  password(
+    name: 'DATABASE_PASSWORD',
+    defaultValue: 'DATABASE_PASSWORD',
+    description: 'Enter the database password.'
+  )
+  ```
+
+```json
+pipeline {
+    agent any
+    parameters {
+        string(name: 'FATHER',
+               defaultValue: 'Vader',
+               description: 'Enter Your father’s name')
+
+        text(name: 'PHRASE',
+                description: 'Enter your favorite phrase from a Charles Dickens Book',
+                defaultValue: 'It was the best of times, it was the worst of times,\nit was the age of wisdom, it was the age of foolishness,\nit was the epoch of belief, it was the epoch of incredulity,\nit was the season of light, it was the season of darkness,\nit was the spring of hope, it was the winter of despair.')
+
+        booleanParam(name: 'RUN_TESTS',
+                defaultValue: false,
+                description: 'Toggle this value to run tests.')
+
+        choice(name: 'AWS_REGION',
+                choices: ['us-east-1', 'us-east-2', 'us-west-1', 'us-west-2'],
+                description: 'Select the AWS region for deployment.')
+
+        password(name: 'DATABASE_PASSWORD',
+                defaultValue: 'DATABASE_PASSWORD',
+                description: 'Enter the database password')
+    }
+    stages {
+        stage('Example') {
+            steps {
+                echo "I am your father.  My name is ${params.FATHER}"
+                echo "My favorite phrase is ${params.PHRASE}"
+                echo "Will I rule the universe? ${params.RUN_TESTS}"
+                echo "I live in ${params.AWS_REGION}"
+                echo "Can I tell you a secret? ${params.DATABASE_PASSWORD}"
+            }
+        }
+    }
+}
+```
