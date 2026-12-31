@@ -31,8 +31,9 @@
   - [Variables](#variables)
   - [Conditional Expressions](#conditional-expressions)
   - [Manual Approvals](#manual-approvals)
-  - [Challenge](#challenge)
   - [Jenkinsfile](#jenkinsfile)
+  - [GitHub Webhook](#github-webhook)
+  - [Scripts](#scripts)
 
 <!-- End Table of Contents -->
 
@@ -595,7 +596,12 @@ pipeline {
 }
 ```
 
-### Challenge
+### Jenkinsfile
+
+- Can be stored along with other project files
+- Tracks changes to the pipeline configuration
+- Supports GitOps approach by using the repo as the single source of truth
+- Changes are reviewed before being merged and applied using automation
 
 ```json
 pipeline {
@@ -651,9 +657,42 @@ pipeline {
 }
 ```
 
-### Jenkinsfile
+### GitHub Webhook
 
-- Can be stored along with other project files
-- Tracks changes to the pipeline configuration
-- Supports GitOps approach by using the repo as the single source of truth
-- Changes are reviewed before being merged and applied using automation
+- The webhook is used to automatically deploy the your repo
+- [Github Webhook](https://github.com/Roger-Takeshita/jenkins/settings/hooks)
+  - Payload URL: `http://localhost:8181/github-webhook/`
+  - Content type: `application/json`
+  - Secret: `` (empty)
+  - Which events would you like to trigger this webhook?: `Just push event`
+  - Active: ✅
+
+> After adding a webhook, github will ping the jenkins server to check connection
+
+### Scripts
+
+- Supporting files and scripts can be stored in the repo with Jenkinsfile
+- Jenkins can run build commands and scripts from the pipeline
+- Jenkins has two build steps
+  - `sh(...)`: Run shell commands on Linux, macOS
+  - `bat(...)`: Run shell commands no Windows
+
+**Relative Path**
+
+- `sh('./scripts/build.sh')`
+- `bat('..\scripts\build.bat')`
+
+**Absolute Path**
+
+- `sh('/bin/build.sh')`
+- `bat('C:\bin\build.bat')`
+
+**Change directory**
+
+```bash
+dir("${env.WORKSPACE}/environments/test")
+sh('''
+  terraform init
+  terraform plan
+''')
+```
