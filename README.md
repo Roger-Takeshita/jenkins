@@ -34,6 +34,8 @@
   - [Jenkinsfile](#jenkinsfile)
   - [GitHub Webhook](#github-webhook)
   - [Scripts](#scripts)
+- [Distribute Builds with Agents](#distribute-builds-with-agents)
+  - [Node Types](#node-types)
 
 <!-- End Table of Contents -->
 
@@ -696,3 +698,122 @@ sh('''
   terraform plan
 ''')
 ```
+
+## Distribute Builds with Agents
+
+- Best practice is to limit jobs that are run on the controller and free up resources
+- `Node`: a server or system connected to a Jenkins controller
+- `Agent`: a process running on a node that manages jobs and reports status to the Jenkins controller
+
+```json
+pipeline {
+    agent { label 'linux' }
+    tools {
+      maven 'Maven-3.8.4'
+    }
+    stages {
+        stage('Source') {
+            steps {
+                sh 'mvn --version'
+                sh 'git --version'
+                git branch: 'main',
+                    url: 'https://github.com/LinkedInLearning/essential-jenkins-2468076.git'
+            }
+        }
+        stage('Clean') {
+            steps {
+                dir("${env.WORKSPACE}/Ch04/04_02-ssh-agent"){
+                    sh 'mvn clean'
+                }
+            }
+        }
+        stage('Test') {
+            steps {
+                dir("${env.WORKSPACE}/Ch04/04_02-ssh-agent"){
+                    sh 'mvn test'
+                }
+            }
+        }
+        stage('Package') {
+            steps {
+                dir("${env.WORKSPACE}/Ch04/04_02-ssh-agent"){
+                    sh 'mvn package -DskipTests'
+                }
+            }
+        }
+    }
+}
+```
+
+```json
+pipeline {
+    agent {
+        docker { image 'public.ecr.aws/docker/library/maven:3.9-sapmachine' }
+    }
+    stages {
+        stage('Source') {
+            steps {
+                sh 'mvn --version'
+                sh 'git --version'
+                git branch: 'main',
+                    url: 'https://github.com/LinkedInLearning/essential-jenkins-2468076.git'
+            }
+        }
+        stage('Clean') {
+            steps {
+                dir("${env.WORKSPACE}/Ch04/04_03-docker-agent"){
+                    sh 'mvn clean'
+                }
+            }
+        }
+        stage('Test') {
+            steps {
+                dir("${env.WORKSPACE}/Ch04/04_03-docker-agent"){
+                    sh 'mvn test'
+                }
+            }
+        }
+        stage('Package') {
+            steps {
+                dir("${env.WORKSPACE}/Ch04/04_03-docker-agent"){
+                    sh 'mvn package -DskipTests'
+                }
+            }
+        }
+    }
+}
+```
+
+### Node Types
+
+- **SSH nodes:**
+  - Connect to server using SSH keys
+  - System must accept SSH connections
+  - A user and key must be in place for Jenkins to use
+  - Java must be installed
+
+- **Docker nodes:**
+  - Run jobs in new containers on each build
+  - Docker process must be running on the node
+
+- Agent configuration
+
+  ```json
+  agent {
+    label 'linux'
+  }
+  ```
+
+  ```json
+  agent {
+    docker ...
+  }
+  ```
+
+- Tool configuration
+
+  ```json
+  tools {
+    maven 'Maven-3.8.4'
+  }
+  ```
