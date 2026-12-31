@@ -1,0 +1,51 @@
+pipeline {
+    agent any
+    parameters {
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['DEVELOPMENT', 'STAGING', 'PRODUCTION'],
+            description: 'Select target environment.'
+        )
+        password(
+            name: 'API_KEY',
+            defaultValue: '123ABC',
+            description: 'Enter API key'
+        )
+        text(
+            name: 'CHANGELOG',
+            description: 'Enter the filename without expression',
+            defaultValue: ''
+        )
+    }
+    stages {
+        stage('Test') {
+            steps {
+                echo "Testing ${params.ENVIRONMENT} env."
+            }
+        }
+        stage('Deploy') {
+            when {
+                expression { params.ENVIRONMENT == 'PRODUCTION' }
+            }
+            steps {
+                echo "Deploying to:"
+                echo "   Environment = ${params.ENVIRONMENT}"
+                echo "   API Key = ****"
+                echo "   Log File = ${params.CHANGELOG}.log"
+            }
+        }
+        stage('Report') {
+            environment {
+                REPORT_FILE = "${params.ENVIRONMENT}.log"
+                CHANGELOG= "${params.CHANGELOG}"
+            }
+            steps {
+                sh '''
+                    echo "System Report - $(date)$" >> "$REPORT_FILE"
+                    echo "${CHANGELOG}" >> "$REPORT_FILE"
+                '''
+                archiveArtifacts allowEmptyArchive: true, artifacts: '*.log', fingerprint: true, followSymlinks: false, onlyIfSuccessful: true
+            }
+        }
+    }
+}

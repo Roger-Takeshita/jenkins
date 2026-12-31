@@ -32,6 +32,7 @@
   - [Conditional Expressions](#conditional-expressions)
   - [Manual Approvals](#manual-approvals)
   - [Challenge](#challenge)
+  - [Jenkinsfile](#jenkinsfile)
 
 <!-- End Table of Contents -->
 
@@ -600,18 +601,21 @@ pipeline {
 pipeline {
     agent any
     parameters {
-        choice(name: 'ENVIRONMENT',
-                choices: ['DEVELOPMENT', 'STAGING', 'PRODUCTION'],
-                description: 'Select target environment.')
-
-        password(name: 'API_KEY',
-                defaultValue: '123ABC',
-                description: 'Enter API key')
-
-        text(name: 'CHANGELOG',
-                description: 'Enter the filename without expression',
-                defaultValue: '')
-
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['DEVELOPMENT', 'STAGING', 'PRODUCTION'],
+            description: 'Select target environment.'
+        )
+        password(
+            name: 'API_KEY',
+            defaultValue: '123ABC',
+            description: 'Enter API key'
+        )
+        text(
+            name: 'CHANGELOG',
+            description: 'Enter the filename without expression',
+            defaultValue: ''
+        )
     }
     stages {
         stage('Test') {
@@ -646,3 +650,10 @@ pipeline {
     }
 }
 ```
+
+### Jenkinsfile
+
+- Can be stored along with other project files
+- Tracks changes to the pipeline configuration
+- Supports GitOps approach by using the repo as the single source of truth
+- Changes are reviewed before being merged and applied using automation
