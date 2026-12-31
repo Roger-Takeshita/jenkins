@@ -7,6 +7,8 @@
 - Steps
   - [Basic Steps](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/)
   - [Additional pipeline steps for tools and plugins](https://www.jenkins.io/doc/pipeline/steps)
+- Expressions
+  - [Operators](https://groovy-lang.org/operators.html)
 
 ## Table of Contents
 
@@ -27,6 +29,9 @@
   - [Stages](#stages)
   - [Steps](#steps)
   - [Variables](#variables)
+  - [Conditional Expressions](#conditional-expressions)
+  - [Manual Approvals](#manual-approvals)
+  - [Challenge](#challenge)
 
 <!-- End Table of Contents -->
 
@@ -489,6 +494,153 @@ pipeline {
                 echo "Will I rule the universe? ${params.RUN_TESTS}"
                 echo "I live in ${params.AWS_REGION}"
                 echo "Can I tell you a secret? ${params.DATABASE_PASSWORD}"
+            }
+        }
+    }
+}
+```
+
+### Conditional Expressions
+
+- [Operators](https://groovy-lang.org/operators.html)
+
+- We use the `when` keyword
+- Condition for when:
+  - branch
+  - environment
+  - expression
+
+```json
+pipeline {
+  agent any
+  stages {
+    stage('xyz') {
+      when {}
+    }
+  }
+}
+```
+
+- **Branch**
+  - It's used when we interact with version control like github
+
+  ```json
+  when { branch 'default' }
+  when {
+    environment name: 'DEPLOY_TO',
+    value: 'production'
+  }
+  ```
+
+- **Expressions**
+
+  ```json
+  when {
+    expression {
+      params.ENVIRONMENT == 'PRODUCTION'
+    }
+  }
+  ```
+
+### Manual Approvals
+
+```json
+pipeline {
+  agent any
+  stages {
+    stage('XYZ') { steps {
+        input message: 'Confirm deployment to production...',
+        ok: 'Deploy'
+      }
+    }
+  }
+}
+```
+
+```json
+pipeline {
+    agent any
+    parameters {
+        choice(name: 'ENVIRONMENT',
+            choices: ['DEVELOPMENT' , 'STAGING', 'PRODUCTION'],
+            description: 'Choose the environment for this deployment')
+    }
+
+    stages {
+        stage ('Build') {
+            steps {
+                echo "Building..."
+            }
+        }
+        stage ('Deploy to non-production environments') {
+            when {
+                // Only deploy if the environment is NOT production
+                expression { params.ENVIRONMENT != 'PRODUCTION' }
+            }
+            steps {
+                echo "Deploying to ${params.ENVIRONMENT}"
+            }
+        }
+        stage ('Deploy to production environment') {
+            when {
+                expression { params.ENVIRONMENT == 'PRODUCTION' }
+            }
+            steps {
+                input message: 'Confirm deployment to production...', ok: 'Deploy'
+                echo "Deploying to ${params.ENVIRONMENT}"
+            }
+        }
+    }
+}
+```
+
+### Challenge
+
+```json
+pipeline {
+    agent any
+    parameters {
+        choice(name: 'ENVIRONMENT',
+                choices: ['DEVELOPMENT', 'STAGING', 'PRODUCTION'],
+                description: 'Select target environment.')
+
+        password(name: 'API_KEY',
+                defaultValue: '123ABC',
+                description: 'Enter API key')
+
+        text(name: 'CHANGELOG',
+                description: 'Enter the filename without expression',
+                defaultValue: '')
+
+    }
+    stages {
+        stage('Test') {
+            steps {
+                echo "Testing ${params.ENVIRONMENT} env."
+            }
+        }
+        stage('Deploy') {
+            when {
+                expression { params.ENVIRONMENT == 'PRODUCTION' }
+            }
+            steps {
+                echo "Deploying to:"
+                echo "   Environment = ${params.ENVIRONMENT}"
+                echo "   API Key = ****"
+                echo "   Log File = ${params.CHANGELOG}.log"
+            }
+        }
+        stage('Report') {
+            environment {
+                REPORT_FILE = "${params.ENVIRONMENT}.log"
+                CHANGELOG= "${params.CHANGELOG}"
+            }
+            steps {
+                sh '''
+                    echo "System Report - $(date)$" >> "$REPORT_FILE"
+                    echo "${CHANGELOG}" >> "$REPORT_FILE"
+                '''
+                archiveArtifacts allowEmptyArchive: true, artifacts: '*.log', fingerprint: true, followSymlinks: false, onlyIfSuccessful: true
             }
         }
     }
