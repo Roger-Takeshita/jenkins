@@ -9,6 +9,8 @@
   - [Additional pipeline steps for tools and plugins](https://www.jenkins.io/doc/pipeline/steps)
 - Expressions
   - [Operators](https://groovy-lang.org/operators.html)
+- Plugins
+  - [Copy Artifact Plugin](https://plugins.jenkins.io/copyartifact/)
 
 ## Table of Contents
 
@@ -34,8 +36,11 @@
   - [Jenkinsfile](#jenkinsfile)
   - [GitHub Webhook](#github-webhook)
   - [Scripts](#scripts)
-- [Distribute Builds with Agents](#distribute-builds-with-agents)
-  - [Node Types](#node-types)
+  - [Distribute Builds with Agents](#distribute-builds-with-agents)
+    - [Node Types](#node-types)
+  - [Artifacts](#artifacts)
+    - [Fingerprinting](#fingerprinting)
+    - [Tests](#tests)
 
 <!-- End Table of Contents -->
 
@@ -699,7 +704,7 @@ sh('''
 ''')
 ```
 
-## Distribute Builds with Agents
+### Distribute Builds with Agents
 
 - Best practice is to limit jobs that are run on the controller and free up resources
 - `Node`: a server or system connected to a Jenkins controller
@@ -784,7 +789,7 @@ pipeline {
 }
 ```
 
-### Node Types
+#### Node Types
 
 - **SSH nodes:**
   - Connect to server using SSH keys
@@ -817,3 +822,125 @@ pipeline {
     maven 'Maven-3.8.4'
   }
   ```
+
+### Artifacts
+
+Install Docker on the Jenkins server
+
+- Docker images
+- Zip files
+- Reports
+
+```json
+post {
+  always {
+    archiveArtifacts
+      allowEmptyArchive: true,
+      artifacts: 'report.txt',
+      fingerprint: true,
+      followSymlinks: false,
+      onlyIfSuccessful: true
+  }
+}
+```
+
+the `post` section runs after all steps of the pipeline
+
+- `Copy Artifact plugin`
+  - [Copy Artifact Plugin](https://plugins.jenkins.io/copyartifact/)
+  - Build step for pulling artifacts from another job
+  - Pipeline option for granting permision to copy artifacts
+
+  ```json
+  copyArtifacts projectName: 'create-artifact',
+    filter: 'report.txt',
+    fingerprintArtifacts: true,
+    selector: lastSuccessful()
+
+  options {
+    copyArtifactPermission 'read-artifact'
+  }
+  ```
+
+#### Fingerprinting
+
+- Jenkins generates an `MD5 checksum` created using the artifact contents
+  - This checksum and the job where it was created are tracked in an internal database. This becomes the file's fingerprint
+- Jenkins can then can use the fingerprint to determine what jobs either created or accessed a file
+
+```json
+pipeline {
+    agent any
+    options {
+        copyArtifactPermission 'read-artifact'
+    }
+    stages {
+        stage('Create-Artifact') {
+            steps {
+                // the `set` command is a built-in shell command that
+                // prints the name and values of all variables visible
+                // to the shell's environment.
+                // https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html
+                //
+                // The following uses the `sh` build step to run the
+                // `set` command on the local system.  Note that if this
+                // pipeline is run on a system that does not have a
+                // built-in `set` command, any builds of the pipeline
+                // will fail.  This may be the case on systems running
+                // Windows OS with Powershell.
+                sh "set > report.txt"
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts allowEmptyArchive: true,
+                artifacts: 'report.txt',
+                fingerprint: true,
+                followSymlinks: false,
+                onlyIfSuccessful: true
+        }
+    }
+}
+```
+
+```json
+pipeline {
+    agent any
+    stages {
+        stage('Read-Artifact') {
+            steps {
+                copyArtifacts projectName: 'create-artifact',
+                    filter: 'report.txt',
+                    fingerprintArtifacts: true,
+                    selector: lastSuccessful()
+            }
+        }
+    }
+}
+```
+
+#### Tests
+
+**JUnit**
+
+- Originally developed for Java test reports
+- Has become a standard format for test reports
+
+**JUnit plugin**
+
+- Collects and publishes test reports as graphs
+- Tracks trends in test results
+
+**Cored coverage**
+
+- Measures the code covered during testing
+
+**Code Coverage API plugin**
+
+- Collects and publishes code coverage reports
+
+**Popular report formats**
+
+- JaCoCo
+- Cobertura
